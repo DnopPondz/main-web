@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { createBrowserRouter, Navigate, useNavigate, Outlet } from 'react-router-dom';
+import { createBrowserRouter, Navigate, useNavigate, Outlet, NavLink } from 'react-router-dom';
 import axios from 'axios';
 import { ShieldCheck, Server, Users, LogOut, Plus, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
+import UserManagement from './pages/UserManagement';
 
 // --- COMPONENTS ---
 
@@ -83,6 +84,23 @@ const Dashboard = ({ token }) => {
     });
     setShowModal(false);
     fetchTasks();
+    setNewTask({ server: '', type: '', date: '' });
+  };
+
+  const handleUpdateStatus = async (id, status) => {
+    await axios.put(`http://localhost:5000/api/maintenance/${id}`, { status }, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    fetchTasks();
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm("Are you sure you want to delete this task?")) {
+      await axios.delete(`http://localhost:5000/api/maintenance/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      fetchTasks();
+    }
   };
 
   // Status Badge Helper
@@ -142,8 +160,9 @@ const Dashboard = ({ token }) => {
                 <td className="p-4 text-xs font-bold tracking-wider">
                   {getStatusBadge(task.status, task.missing)}
                 </td>
-                <td className="p-4">
-                  <button className="text-sys-accent hover:text-white underline text-xs">DETAILS</button>
+                <td className="p-4 space-x-2">
+                  {task.status === 'pending' && <button onClick={() => handleUpdateStatus(task.id, 'completed')} className="text-sys-success hover:text-white text-xs font-bold">MARK COMPLETE</button>}
+                  <button onClick={() => handleDelete(task.id)} className="text-sys-danger hover:text-white text-xs font-bold">DELETE</button>
                 </td>
               </tr>
             ))}
@@ -198,12 +217,16 @@ const Layout = ({ children, setToken }) => {
           </div>
         </div>
         <nav className="flex-1 p-4 space-y-2">
-          <div className="p-3 bg-slate-800 text-white rounded flex items-center gap-3 cursor-pointer border-l-4 border-sys-accent">
+          <NavLink to="/" className={({ isActive }) =>
+            `p-3 flex items-center gap-3 rounded transition-colors ${isActive ? 'bg-slate-800 text-white border-l-4 border-sys-accent' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`
+          }>
             <ShieldCheck size={20} /> Dashboard
-          </div>
-          <div className="p-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded flex items-center gap-3 cursor-pointer transition-colors">
+          </NavLink>
+          <NavLink to="/users" className={({ isActive }) =>
+            `p-3 flex items-center gap-3 rounded transition-colors ${isActive ? 'bg-slate-800 text-white border-l-4 border-sys-accent' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`
+          }>
             <Users size={20} /> User Management
-          </div>
+          </NavLink>
         </nav>
         <div className="p-4 border-t border-slate-700">
           <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 text-red-400 hover:text-red-300 p-2 hover:bg-red-900/20 rounded transition-colors">
@@ -245,6 +268,10 @@ export const router = createBrowserRouter([
       {
         index: true,
         element: <Dashboard token={localStorage.getItem('token')} />,
+      },
+      {
+        path: "users",
+        element: <UserManagement token={localStorage.getItem('token')} />,
       },
     ],
   },

@@ -67,10 +67,59 @@ app.post('/api/maintenance', authenticateToken, (req, res) => {
     res.json(newTask);
 });
 
-// 4. Manage Users (Mock)
+// 4. Update Task
+app.put('/api/maintenance/:id', authenticateToken, (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body;
+    const taskIndex = MAINTENANCE_TASKS.findIndex(t => t.id == id);
+    if (taskIndex > -1) {
+        MAINTENANCE_TASKS[taskIndex].status = status;
+        res.json(MAINTENANCE_TASKS[taskIndex]);
+    } else {
+        res.status(404).send('Task not found');
+    }
+});
+
+// 5. Delete Task
+app.delete('/api/maintenance/:id', authenticateToken, (req, res) => {
+    const { id } = req.params;
+    MAINTENANCE_TASKS = MAINTENANCE_TASKS.filter(t => t.id != id);
+    res.status(204).send();
+});
+
+// 6. Manage Users (Full)
 app.get('/api/users', authenticateToken, (req, res) => {
-    // Only admins can see this
+    if (req.user.role !== 'admin') return res.sendStatus(403);
     res.json(USERS.map(u => ({ id: u.id, username: u.username, role: u.role })));
 });
+
+app.post('/api/users', authenticateToken, (req, res) => {
+    if (req.user.role !== 'admin') return res.sendStatus(403);
+    const { username, password, role } = req.body;
+    const newUser = { id: USERS.length + 1, username, password, role };
+    USERS.push(newUser);
+    res.status(201).json({ id: newUser.id, username: newUser.username, role: newUser.role });
+});
+
+app.put('/api/users/:id', authenticateToken, (req, res) => {
+    if (req.user.role !== 'admin') return res.sendStatus(403);
+    const { id } = req.params;
+    const { role } = req.body;
+    const userIndex = USERS.findIndex(u => u.id == id);
+    if (userIndex > -1) {
+        USERS[userIndex].role = role;
+        res.json({ id: USERS[userIndex].id, username: USERS[userIndex].username, role: USERS[userIndex].role });
+    } else {
+        res.status(404).send('User not found');
+    }
+});
+
+app.delete('/api/users/:id', authenticateToken, (req, res) => {
+    if (req.user.role !== 'admin') return res.sendStatus(403);
+    const { id } = req.params;
+    USERS = USERS.filter(u => u.id != id);
+    res.status(204).send();
+});
+
 
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
